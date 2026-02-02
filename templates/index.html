@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Adel Forecast - Aplikasi Peramalan</title>
+    
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+    
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+    <style>
+        :root {
+            --gojek-green: #00AA13;       /* Warna Utama */
+            --gojek-green-hover: #00880f;
+            --bg-color: #FAFAFA;          /* Background abu sangat muda */
+            --card-shadow: 0 4px 24px rgba(0,0,0,0.06);
+            --text-dark: #1c1c1c;
+            --text-grey: #757575;
+        }
+
+        body {
+            font-family: 'Open Sans', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-dark);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* --- NAVBAR STYLING --- */
+        .navbar {
+            background-color: #ffffff;
+            box-shadow: 0 2px 15px rgba(0,0,0,0.05);
+            padding: 1rem 0;
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+        }
+        .navbar-brand {
+            font-weight: 800;
+            font-size: 1.5rem;
+            color: var(--gojek-green) !important;
+            letter-spacing: -0.5px;
+        }
+        .nav-link {
+            font-weight: 600;
+            color: var(--text-grey) !important;
+            margin: 0 10px;
+            transition: all 0.3s;
+            position: relative;
+        }
+        .nav-link:hover, .nav-link.active {
+            color: var(--gojek-green) !important;
+        }
+        .nav-link.active::after {
+            content: '';
+            position: absolute;
+            width: 100%;
+            height: 3px;
+            background: var(--gojek-green);
+            bottom: -5px;
+            left: 0;
+            border-radius: 10px;
+        }
+
+        /* --- COMPONENT STYLING --- */
+        .card {
+            border: none;
+            border-radius: 20px;
+            box-shadow: var(--card-shadow);
+            background: #fff;
+            margin-bottom: 24px;
+            transition: transform 0.2s;
+        }
+        .card-header {
+            background: transparent;
+            border-bottom: 1px solid #f0f0f0;
+            padding: 20px 24px;
+            font-weight: 700;
+            font-size: 1.1rem;
+        }
+        .card-body { padding: 24px; }
+
+        .btn-gojek {
+            background-color: var(--gojek-green);
+            color: white;
+            border-radius: 50px;
+            padding: 10px 24px;
+            font-weight: 700;
+            border: none;
+            width: 100%;
+            transition: 0.3s;
+        }
+        .btn-gojek:hover { background-color: var(--gojek-green-hover); color: white; transform: translateY(-2px); }
+        
+        .btn-outline-gojek {
+            background: transparent;
+            border: 2px solid var(--gojek-green);
+            color: var(--gojek-green);
+            border-radius: 50px;
+            padding: 8px 24px;
+            font-weight: 700;
+            width: 100%;
+            transition: 0.3s;
+        }
+        .btn-outline-gojek:hover { background-color: var(--gojek-green); color: white; }
+
+        .page-section { display: none; animation: fadeIn 0.4s; }
+        .page-section.active { display: block; }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Custom Toggle */
+        .form-switch .form-check-input {
+            width: 3.5em; height: 1.75em;
+            cursor: pointer;
+            background-color: #ddd;
+            border: none;
+        }
+        .form-switch .form-check-input:checked {
+            background-color: var(--gojek-green);
+        }
+
+        /* Footer */
+        footer {
+            margin-top: auto;
+            background: white;
+            padding: 30px 0;
+            border-top: 1px solid #eee;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+
+<nav class="navbar navbar-expand-lg">
+    <div class="container">
+        <a class="navbar-brand" href="#"><i class="fas fa-chart-line me-2"></i>ADEL APP</a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse justify-content-end" id="navbarNav">
+            <ul class="navbar-nav">
+                <li class="nav-item"><a class="nav-link active" href="#" onclick="navTo('dashboard', this)">Dashboard</a></li>
+                <li class="nav-item"><a class="nav-link" href="#" onclick="navTo('inputdata', this)">Input Data</a></li>
+                <li class="nav-item"><a class="nav-link" href="#" onclick="navTo('history', this)">Riwayat</a></li>
+                <li class="nav-item"><a class="nav-link" href="#" onclick="navTo('about', this)">Panduan & Algo</a></li>
+            </ul>
+        </div>
+    </div>
+</nav>
+
+<div class="container py-4">
+
+    <div id="dashboard" class="page-section active">
+        <div class="row g-4">
+            <div class="col-lg-3">
+                <div class="card h-100">
+                    <div class="card-header"><i class="fas fa-sliders-h me-2"></i>Kontrol Panel</div>
+                    <div class="card-body">
+                        <div class="p-3 bg-light rounded-4 mb-4 border">
+                            <label class="small text-secondary fw-bold mb-2">SUMBER DATA</label>
+                            <div class="form-check form-switch mb-1">
+                                <input class="form-check-input" type="checkbox" id="dataSourceToggle" onchange="updateSourceUI()">
+                            </div>
+                            <span id="sourceLabel" class="fw-bold text-dark">Database Input</span>
+                            <div class="small text-muted mt-1" id="sourceDesc">Menggunakan data hasil input manual.</div>
+                        </div>
+
+                        <div class="p-3 bg-light rounded-4 mb-4 border">
+                            <label class="small text-secondary fw-bold mb-2">SMA SETTINGS</label>
+                            <div class="row g-2">
+                                <div class="col-6">
+                                    <label class="small">Populasi</label>
+                                    <input type="number" id="inpPop" class="form-control form-control-sm rounded-3" placeholder="5">
+                                </div>
+                                <div class="col-6">
+                                    <label class="small">Iterasi</label>
+                                    <input type="number" id="inpIter" class="form-control form-control-sm rounded-3" placeholder="5">
+                                </div>
+                            </div>
+                            <small class="text-muted d-block mt-2" style="font-size: 0.7rem;">*Default: 5 & 5. Makin besar makin lama.</small>
+                        </div>
+
+                        <div class="d-grid gap-3">
+                            <button onclick="runForecast('baseline')" class="btn btn-outline-gojek">
+                                <i class="fas fa-play me-2"></i>Run Baseline
+                            </button>
+                            <button onclick="runForecast('sma')" class="btn btn-gojek">
+                                <i class="fas fa-rocket me-2"></i>Run Optimasi SMA
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-9">
+                <div id="loading" class="text-center py-5" style="display:none;">
+                    <div class="spinner-border text-success mb-3" role="status" style="width: 3rem; height: 3rem;"></div>
+                    <h5 class="fw-bold">Sedang Menganalisis...</h5>
+                    <p class="text-muted">Algoritma sedang mencari parameter terbaik.</p>
+                </div>
+
+                <div id="welcomeState" class="text-center py-5">
+                    <img src="https://cdni.iconscout.com/illustration/premium/thumb/business-prediction-illustration-download-in-svg-png-gif-file-formats--forecast-analysis-analytics-market-pack-professions-illustrations-3687834.png" 
+                         width="250" class="mb-4 opacity-75">
+                    <h3 class="fw-bold">Siap Melakukan Pengujian</h3>
+                    <p class="text-muted">Silakan pilih sumber data dan metode algoritma di panel kiri.</p>
+                </div>
+
+                <div id="resultArea" style="display:none;">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <span class="badge bg-success p-2 rounded-pill px-3"><i class="fas fa-check me-1"></i> Selesai</span>
+                        <small class="text-muted fw-bold">Sumber: <span id="resSource">-</span> | <span id="resParams">-</span></small>
+                    </div>
+
+                    <div class="row mb-4">
+                        <div class="col-md-6">
+                            <div class="card text-center p-3 border-success border-2">
+                                <small class="text-muted fw-bold">RMSE (Root Mean Square Error)</small>
+                                <div id="mRMSE" class="display-6 fw-bold text-dark">-</div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="card text-center p-3 border-success border-2">
+                                <small class="text-muted fw-bold">MAPE (Persentase Error)</small>
+                                <div id="mMAPE" class="display-6 fw-bold text-success">-</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card p-2 mb-4">
+                        <div class="card-body">
+                            <h5 class="card-title fw-bold mb-4">Hasil Peramalan vs Aktual</h5>
+                            <div style="height: 350px;"><canvas id="chartMain"></canvas></div>
+                        </div>
+                    </div>
+
+                    <div class="row g-3">
+                        <div class="col-md-4"><div class="card p-3"><h6 class="text-center small fw-bold">Trend Dasar</h6><div style="height:150px"><canvas id="cTrend"></canvas></div></div></div>
+                        <div class="col-md-4"><div class="card p-3"><h6 class="text-center small fw-bold">Musiman Mingguan</h6><div style="height:150px"><canvas id="cWeekly"></canvas></div></div></div>
+                        <div class="col-md-4"><div class="card p-3"><h6 class="text-center small fw-bold">Musiman Tahunan</h6><div style="height:150px"><canvas id="cYearly"></canvas></div></div></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="inputdata" class="page-section">
+        <div class="row justify-content-center">
+            <div class="col-md-4">
+                <div class="card">
+                    <div class="card-header bg-white"><i class="fas fa-plus-circle me-2"></i>Form Input</div>
+                    <div class="card-body">
+                        <form id="visitorForm">
+                            <input type="hidden" id="dataId">
+                            <div class="mb-3">
+                                <label class="form-label fw-bold small">Tanggal</label>
+                                <input type="date" class="form-control rounded-3" id="inputDate" required>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label fw-bold small">Jumlah Pengunjung</label>
+                                <input type="number" class="form-control rounded-3" id="inputVisits" required min="0">
+                            </div>
+                            <button type="submit" class="btn btn-gojek mb-2" id="btnSave">Simpan Data</button>
+                            <button type="button" class="btn btn-outline-secondary w-100 rounded-pill fw-bold" id="btnCancel" style="display:none;" onclick="resetForm()">Batal</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-8">
+                <div class="card h-100">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <span><i class="fas fa-database me-2"></i>Database Pengunjung</span>
+                        <span class="badge bg-success rounded-pill" id="totalDataBadge">0 Data</span>
+                    </div>
+                    <div class="card-body p-0">
+                        <div class="table-responsive" style="max-height: 500px;">
+                            <table class="table table-hover align-middle mb-0">
+                                <thead class="table-light sticky-top">
+                                    <tr>
+                                        <th class="ps-4">Tanggal</th>
+                                        <th>Jumlah</th>
+                                        <th class="text-end pe-4">Aksi</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tableBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="history" class="page-section">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center bg-white">
+                <h5 class="mb-0 fw-bold"><i class="fas fa-history me-2"></i>Arsip Pengujian</h5>
+                <button class="btn btn-sm btn-outline-secondary rounded-pill" onclick="loadFullHistory()"><i class="fas fa-sync-alt me-1"></i> Refresh</button>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th class="ps-4">Tanggal Test</th>
+                                <th>Model</th>
+                                <th>Sumber Data</th>
+                                <th>RMSE</th>
+                                <th>MAPE</th>
+                                <th class="text-end pe-4">Opsi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="historyTableBody">
+                            </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="about" class="page-section">
+        <div class="row g-4">
+            <div class="col-md-8">
+                <div class="card">
+                    <div class="card-header"><i class="fas fa-book-open me-2"></i>Panduan Aplikasi</div>
+                    <div class="card-body">
+                        <div class="d-flex mb-3">
+                            <div class="bg-success text-white rounded-circle d-flex align-items-center justify-content-center me-3" style="width:40px; height:40px; min-width:40px;">1</div>
+                            <div>
+                                <h6 class="fw-bold mb-1">Siapkan Data</h6>
+                                <p class="text-muted small">Anda bisa menginput data manual di menu <b>Input Data</b> atau pastikan file <code>adel.xlsx</code> tersedia di folder aplikasi.</p>
+                            </div>
+                        </div>
+                        <div class="d-flex mb-3">
+                            <div class="bg-success text-white rounded-circle d-flex align-items-center justify-content-center me-3" style="width:40px; height:40px; min-width:40px;">2</div>
+                            <div>
+                                <h6 class="fw-bold mb-1">Pilih Sumber & Metode</h6>
+                                <p class="text-muted small">Di <b>Dashboard</b>, pilih toggle sumber data. Lalu pilih tombol "Baseline" (Prophet standar) atau "Optimasi SMA" (dengan tuning parameter).</p>
+                            </div>
+                        </div>
+                        <div class="d-flex">
+                            <div class="bg-success text-white rounded-circle d-flex align-items-center justify-content-center me-3" style="width:40px; height:40px; min-width:40px;">3</div>
+                            <div>
+                                <h6 class="fw-bold mb-1">Analisis Hasil</h6>
+                                <p class="text-muted small">Tunggu proses selesai. Grafik dan nilai error (RMSE/MAPE) akan muncul. Hasil otomatis tersimpan di menu <b>Riwayat</b>.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card mt-4">
+                    <div class="card-header"><i class="fas fa-brain me-2"></i>Penjelasan Algoritma</div>
+                    <div class="card-body">
+                        <h6 class="fw-bold text-success">Facebook Prophet</h6>
+                        <p class="text-muted small text-justify">
+                            Algoritma peramalan deret waktu yang bekerja dengan memecah data menjadi komponen tren (jangka panjang), musiman (pola berulang), dan hari libur. Sangat kuat menangani data yang bolong-bolong atau outlier.
+                        </p>
+                        <hr>
+                        <h6 class="fw-bold text-success">Slime Mould Algorithm (SMA)</h6>
+                        <p class="text-muted small text-justify">
+                            Algoritma optimasi yang meniru perilaku jamur lendir dalam mencari makanan. Dalam aplikasi ini, SMA bertugas mencari kombinasi parameter Prophet (<i>Changepoint Prior</i> & <i>Seasonality Prior</i>) yang menghasilkan error paling kecil.
+                        </p>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-md-4">
+                <div class="card bg-success text-white h-100">
+                    <div class="card-body text-center d-flex flex-column justify-content-center">
+                        <i class="fas fa-robot fa-4x mb-3 text-white-50"></i>
+                        <h4 class="fw-bold">Tentang Aplikasi</h4>
+                        <p class="opacity-75">Sistem Forecasting Cerdas</p>
+                        <hr class="border-white opacity-50">
+                        <small>Dibuat dengan Flask & Chart.js</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<footer>
+    <div class="container">
+        <p class="mb-0 fw-bold text-secondary">Adel Peramal &copy; 2024</p>
+        <small class="text-muted">Aplikasi Forecasting Prophet + SMA</small>
+    </div>
+</footer>
+
+<script>
+// --- NAVIGASI HALAMAN ---
+function navTo(pageId, el) {
+    document.querySelectorAll('.page-section').forEach(p => p.classList.remove('active'));
+    document.getElementById(pageId).classList.add('active');
+    
+    document.querySelectorAll('.nav-link').forEach(n => n.classList.remove('active'));
+    el.classList.add('active');
+
+    if(pageId === 'inputdata') loadVisitors();
+    if(pageId === 'history') loadFullHistory();
+}
+
+// --- UI DASHBOARD ---
+function updateSourceUI() {
+    const isExcel = document.getElementById('dataSourceToggle').checked;
+    document.getElementById('sourceLabel').innerText = isExcel ? "File Excel (adel.xlsx)" : "Database Input";
+    document.getElementById('sourceDesc').innerText = isExcel ? "Membaca langsung dari file Excel." : "Menggunakan data input manual.";
+    document.getElementById('sourceLabel').className = isExcel ? "fw-bold text-primary" : "fw-bold text-dark";
+}
+
+// --- LOGIKA UTAMA (FORECASTING) ---
+let charts = {};
+async function runForecast(type) {
+    const isExcel = document.getElementById('dataSourceToggle').checked ? 'excel' : 'db';
+    const pop = document.getElementById('inpPop').value || 5;
+    const iter = document.getElementById('inpIter').value || 5;
+
+    document.getElementById('welcomeState').style.display = 'none';
+    document.getElementById('resultArea').style.display = 'none';
+    document.getElementById('loading').style.display = 'block';
+
+    try {
+        const res = await fetch(`/run/${type}?source=${isExcel}&pop=${pop}&iter=${iter}`);
+        const data = await res.json();
+        
+        if(data.error) {
+            Swal.fire('Ups!', data.error, 'error');
+            document.getElementById('loading').style.display = 'none';
+            document.getElementById('welcomeState').style.display = 'block';
+            return;
+        }
+        renderCharts(data);
+    } catch (e) {
+        Swal.fire('Error', 'Gagal terhubung ke server', 'error');
+        document.getElementById('loading').style.display = 'none';
+    }
+}
+
+function renderCharts(data) {
+    document.getElementById('loading').style.display = 'none';
+    document.getElementById('resultArea').style.display = 'block';
+    
+    // Metrics
+    document.getElementById('mRMSE').innerText = data.metrics.rmse;
+    document.getElementById('mMAPE').innerText = (parseFloat(data.metrics.mape)*100).toFixed(2) + '%';
+    document.getElementById('resSource').innerText = data.source;
+    document.getElementById('resParams').innerText = data.params;
+
+    // Charts
+    const opts = { responsive: true, maintainAspectRatio: false, plugins: {legend: {display: false}}, scales:{x:{grid:{display:false}}} };
+    
+    createChart('chartMain', 'line', data.main_chart.labels, [
+        {label:'Aktual', data:data.main_chart.actual, borderColor:'#95a5a6', borderDash:[5,5], pointRadius:2, tension:0.1},
+        {label:'Prediksi', data:data.main_chart.yhat, borderColor:'#00AA13', backgroundColor:'rgba(0,170,19,0.1)', fill:true, pointRadius:0, tension:0.3}
+    ], {...opts, plugins:{legend:{display:true}}});
+
+    createChart('cTrend', 'line', data.components.trend_labels, [{data:data.components.trend, borderColor:'#2c3e50', pointRadius:0}], opts);
+    createChart('cWeekly', 'bar', ['Min','Sen','Sel','Rab','Kam','Jum','Sab'], [{data:data.components.weekly, backgroundColor:'#00AA13', borderRadius:5}], opts);
+    createChart('cYearly', 'line', ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'], [{data:data.components.yearly, borderColor:'#e67e22', pointRadius:0}], opts);
+}
+
+function createChart(id, type, labels, datasets, options) {
+    if(charts[id]) charts[id].destroy();
+    charts[id] = new Chart(document.getElementById(id), {type, data:{labels, datasets}, options});
+}
+
+// --- CRUD PENGUNJUNG ---
+async function loadVisitors() {
+    const res = await fetch('/api/visitors');
+    const data = await res.json();
+    const tbody = document.getElementById('tableBody');
+    tbody.innerHTML = '';
+    document.getElementById('totalDataBadge').innerText = data.length + ' Data';
+    
+    data.forEach(row => {
+        tbody.innerHTML += `
+            <tr>
+                <td class="ps-4 fw-bold">${row.date}</td>
+                <td>${row.visits}</td>
+                <td class="text-end pe-4">
+                    <button class="btn btn-sm btn-light text-warning border" onclick="editData(${row.id}, '${row.date}', ${row.visits})"><i class="fas fa-pen"></i></button>
+                    <button class="btn btn-sm btn-light text-danger border" onclick="deleteData(${row.id})"><i class="fas fa-trash"></i></button>
+                </td>
+            </tr>`;
+    });
+}
+
+document.getElementById('visitorForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const id = document.getElementById('dataId').value;
+    const date = document.getElementById('inputDate').value;
+    const visits = document.getElementById('inputVisits').value;
+    const url = id ? `/api/visitors/${id}` : '/api/visitors';
+    const method = id ? 'PUT' : 'POST';
+    
+    await fetch(url, {method, headers:{'Content-Type':'application/json'}, body:JSON.stringify({date, visits})});
+    Swal.fire('Sukses', 'Data berhasil disimpan', 'success');
+    resetForm(); loadVisitors();
+});
+
+function editData(id, d, v) {
+    document.getElementById('dataId').value = id;
+    document.getElementById('inputDate').value = d;
+    document.getElementById('inputVisits').value = v;
+    document.getElementById('btnSave').innerText = 'Update Data';
+    document.getElementById('btnCancel').style.display = 'block';
+}
+function resetForm() {
+    document.getElementById('visitorForm').reset();
+    document.getElementById('dataId').value = '';
+    document.getElementById('btnSave').innerText = 'Simpan Data';
+    document.getElementById('btnCancel').style.display = 'none';
+}
+async function deleteData(id) {
+    if((await Swal.fire({title:'Hapus?', icon:'warning', showCancelButton:true})).isConfirmed) {
+        await fetch(`/api/visitors/${id}`, {method:'DELETE'});
+        loadVisitors();
+    }
+}
+
+// --- FULL HISTORY ---
+async function loadFullHistory() {
+    const res = await fetch('/api/history');
+    const data = await res.json();
+    const tbody = document.getElementById('historyTableBody');
+    tbody.innerHTML = '';
+    
+    if(data.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="text-center py-4 text-muted">Belum ada riwayat pengujian.</td></tr>`;
+        return;
+    }
+
+    data.forEach(row => {
+        tbody.innerHTML += `
+            <tr>
+                <td class="ps-4">${row.date}</td>
+                <td><span class="badge bg-dark">${row.model}</span></td>
+                <td>${row.source || '-'}</td>
+                <td>${parseFloat(row.rmse).toFixed(4)}</td>
+                <td class="fw-bold text-success">${(parseFloat(row.mape)*100).toFixed(2)}%</td>
+                <td class="text-end pe-4">
+                    <button class="btn btn-sm btn-outline-primary" onclick="viewHistoryItem(${row.id})"><i class="fas fa-eye"></i></button>
+                    <button class="btn btn-sm btn-outline-danger" onclick="deleteHistoryItem(${row.id})"><i class="fas fa-trash"></i></button>
+                </td>
+            </tr>`;
+    });
+}
+
+async function deleteHistoryItem(id) {
+    if((await Swal.fire({title:'Hapus Riwayat?', icon:'warning', showCancelButton:true})).isConfirmed) {
+        await fetch(`/api/history/${id}`, {method:'DELETE'});
+        loadFullHistory();
+    }
+}
+
+async function viewHistoryItem(id) {
+    // Kembali ke dashboard dan load data
+    navTo('dashboard', document.querySelectorAll('.nav-link')[0]);
+    document.getElementById('loading').style.display = 'block';
+    document.getElementById('welcomeState').style.display = 'none';
+    document.getElementById('resultArea').style.display = 'none';
+    
+    try {
+        const res = await fetch(`/api/history/${id}`);
+        const data = await res.json();
+        renderCharts(data);
+    } catch(e) { Swal.fire('Error', 'Gagal memuat detail', 'error'); }
+}
+</script>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
